@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASCII Image Generator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #000000;
+            --text-color: #ffffff;
+            --border-color: #ffffff;
+            --disabled-opacity: 0.4;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'IBM Plex Mono', monospace;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2vw;
+        }
+
+        .app-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            gap: 20px;
+        }
+
+        .sidebar {
+            width: 300px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .main-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 0;
+        }
+
+        .box {
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+        }
+        
+        .title-box {
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 1.2rem;
+            margin: 0;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+
+        .upload-box {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .upload-box.dragover {
+            background-color: #222;
+        }
+
+        /* --- THIS IS THE CORRECTED PART --- */
+        .output-box {
+            flex-grow: 1;
+            display: grid; /* Use grid for easy centering */
+            place-items: center; /* Center content horizontally and vertically */
+            overflow: auto; /* Add scrollbars if content is too big */
+            background-color: #0c0c0c;
+            padding: 1rem; /* Add padding to the container */
+        }
+        
+        #output-placeholder {
+            text-align: center;
+        }
+
+        #output-placeholder p {
+            margin: 0.2em 0;
+            color: #555;
+        }
+        
+        #ascii-output {
+            /* No longer absolutely positioned, it's a grid item now */
+            font-size: 5px;
+            line-height: 1;
+            white-space: pre;
+            letter-spacing: 0;
+            background-color: var(--bg-color);
+            /* Padding moved to parent .output-box for better scrolling */
+        }
+        /* --- END OF CORRECTION --- */
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-shrink: 0;
+        }
+        
+        .controls button {
+            background: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 0.8rem 1.5rem;
+            font-family: inherit;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .spacer {
+            flex-grow: 1;
+        }
+
+        .slider-container {
+            width: 20%;
+            padding: 0 1rem;
+        }
+        
+        .hidden { display: none; }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 1px;
+            background: var(--border-color);
+        }
+        input[type="range"]::-moz-range-track {
+            height: 1px;
+            background: var(--border-color);
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -10px;
+            background-color: var(--text-color);
+            height: 20px;
+            width: 10px;
+        }
+        input[type="range"]::-moz-range-thumb {
+            border: none;
+            border-radius: 0;
+            background-color: var(--text-color);
+            height: 20px;
+            width: 10px;
+        }
+        
+        button:disabled, input[type="range"]:disabled {
+            opacity: var(--disabled-opacity);
+            cursor: not-allowed;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="box title-box">
+                <h1>ASCII IMAGE GENERATOR</h1>
+            </div>
+            <div id="upload-box" class="box upload-box">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 5V19M12 5L6 11M12 5L18 11" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Upload Image</span>
+            </div>
+            <input type="file" id="file-input" class="hidden" accept="image/*">
+        </aside>
+
+        <main class="main-content">
+            <div id="output-area" class="box output-box">
+                <div id="output-placeholder">
+                    <p>Output image here,</p>
+                    <p>Blank if no image</p>
+                </div>
+                <pre id="ascii-output" class="hidden"></pre>
+            </div>
+            <div class="controls">
+                <button id="download-btn" disabled>Download</button>
+                <div class="spacer"></div>
+                <div class="slider-container">
+                    <input type="range" id="detail-slider" min="40" max="800" value="200" disabled>
+                </div>
+            </div>
+        </main>
+    </div>
+
+<script>
+    const uploadBox = document.getElementById('upload-box');
+    const fileInput = document.getElementById('file-input');
+    const outputPlaceholder = document.getElementById('output-placeholder');
+    const asciiOutput = document.getElementById('ascii-output');
+    const detailSlider = document.getElementById('detail-slider');
+    const downloadBtn = document.getElementById('download-btn');
+    const outputArea = document.getElementById('output-area');
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    
+    const ASCII_CHARS = '`^\",:;Il!i~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$';
+    
+    let originalImage = null;
+    let currentAsciiData = [];
+
+    // --- Event Listeners ---
+    uploadBox.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+    uploadBox.addEventListener('dragover', (e) => { e.preventDefault(); uploadBox.classList.add('dragover'); });
+    uploadBox.addEventListener('dragleave', () => uploadBox.classList.remove('dragover'));
+    uploadBox.addEventListener('drop', (e) => { e.preventDefault(); uploadBox.classList.remove('dragover'); handleFile(e.dataTransfer.files[0]); });
+    detailSlider.addEventListener('input', () => { if (originalImage) generateAscii(); });
+    downloadBtn.addEventListener('click', downloadAsImage);
+
+    function handleFile(file) {
+        if (!file || !file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            originalImage = new Image();
+            originalImage.onload = () => {
+                downloadBtn.disabled = false;
+                detailSlider.disabled = false;
+                outputPlaceholder.classList.add('hidden');
+                asciiOutput.classList.remove('hidden');
+                generateAscii();
+            };
+            originalImage.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function generateAscii() {
+        if (!originalImage) return;
+
+        const maxChars = parseInt(detailSlider.value);
+        const aspectRatio = originalImage.height / originalImage.width;
+        const canvasWidth = maxChars;
+        const canvasHeight = Math.round(maxChars * aspectRatio * 0.55);
+
+        canvas.width = canvasWidth;
+        canvas.height = canvasHeight;
+        ctx.drawImage(originalImage, 0, 0, canvas.width, canvas.height);
+        
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const pixels = imageData.data;
+
+        let asciiArtHtml = '';
+        currentAsciiData = [];
+
+        for (let y = 0; y < canvasHeight; y++) {
+            let rowData = [];
+            for (let x = 0; x < canvasWidth; x++) {
+                const index = (y * canvasWidth + x) * 4;
+                const r = pixels[index], g = pixels[index + 1], b = pixels[index + 2];
+                
+                const brightness = 0.299 * r + 0.587 * g + 0.114 * b;
+                const charIndex = Math.floor((brightness / 255) * (ASCII_CHARS.length - 1));
+                const char = ASCII_CHARS[charIndex];
+                
+                const color = `rgb(${r},${g},${b})`;
+                asciiArtHtml += `<span style="color:${color};">${char}</span>`;
+                rowData.push({ char, color });
+            }
+            asciiArtHtml += '\n';
+            currentAsciiData.push(rowData);
+        }
+        
+        const fontSize = (outputArea.clientWidth / canvasWidth) * 0.95;
+        asciiOutput.style.fontSize = `${fontSize}px`;
+        asciiOutput.innerHTML = asciiArtHtml;
+    }
+
+    function downloadAsImage() {
+        if (currentAsciiData.length === 0) return;
+
+        const downloadCanvas = document.createElement('canvas');
+        const downloadCtx = downloadCanvas.getContext('2d');
+        const fontSize = 12;
+        const charWidth = fontSize * 0.6;
+        const charHeight = fontSize;
+        const cols = currentAsciiData[0].length;
+        const rows = currentAsciiData.length;
+
+        downloadCanvas.width = Math.ceil(cols * charWidth);
+        downloadCanvas.height = Math.ceil(rows * charHeight);
+        
+        downloadCtx.fillStyle = '#000000';
+        downloadCtx.fillRect(0, 0, downloadCanvas.width, downloadCanvas.height);
+        downloadCtx.font = `${fontSize}px 'IBM Plex Mono', monospace`;
+        downloadCtx.textBaseline = 'top';
+
+        for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+                const { char, color } = currentAsciiData[y][x];
+                downloadCtx.fillStyle = color;
+                downloadCtx.fillText(char, x * charWidth, y * charHeight);
+            }
+        }
+        
+        const link = document.createElement('a');
+        link.download = `ascii-art.png`;
+        link.href = downloadCanvas.toDataURL('image/png');
+        link.click();
+    }
+</script>
+
+</body>
+</html>
